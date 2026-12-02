@@ -51,16 +51,15 @@ import type {
 } from '../lib/types';
 import { priorityMeta, roleName } from '../lib/labels';
 import {
-  canCancelStatus,
-  canDispatchStatus,
-  canPauseStatus,
-  canReassignStatus,
-  canResetStatus,
-  canResumeStatus,
   isActiveStatus,
   isReviewLockedStatus,
   statusDescriptor,
 } from '../lib/taskLifecycle';
+import {
+  planTaskAction,
+  taskDetailModel,
+  type TaskAction,
+} from '../lib/taskDetail';
 import { useAppStore } from '../store';
 import {
   formatBytes,
@@ -845,30 +844,26 @@ export default function TaskDetail() {
     }
   }
 
-  async function action(
-    kind: 'dispatch' | 'retry' | 'resume' | 'pause' | 'cancel' | 'reset',
-  ) {
+  async function action(kind: TaskAction) {
     if (!task) return;
+    const plan = planTaskAction(kind, task);
     // 非隔离运行会直接改项目目录，先确认并说明快照/回滚边界。
-    if (
-      (kind === 'dispatch' || kind === 'retry' || kind === 'resume') &&
-      !task.workDir
-    ) {
-      setRunConfirm(kind);
+    if (plan.target === 'run') {
+      if (plan.confirm) {
+        setRunConfirm(plan.kind);
+        return;
+      }
+      await performRun(plan.kind);
       return;
     }
-    if (kind === 'dispatch' || kind === 'retry' || kind === 'resume') {
-      await performRun(kind);
-      return;
-    }
-    setBusy(kind);
+    setBusy(plan.kind);
     try {
-      if (kind === 'pause') {
+      if (plan.kind === 'pause') {
         await api.taskPause(task.id);
         toast.success(
           t('任务已暂停，继续时从当前阶段重跑', 'Task paused; resuming reruns from the current stage'),
         );
-      } else if (kind === 'cancel') {
+      } else if (plan.kind === 'cancel') {
         setStoppingTask(true);
         await api.taskCancel(task.id);
         // 后端已发出取消信号，但运行退出是异步的，这里不提前宣称“已停止”。
@@ -879,7 +874,7 @@ export default function TaskDetail() {
       }
       await load();
     } catch (err) {
-      if (kind === 'cancel') setStoppingTask(false);
+      if (plan.kind === 'cancel') setStoppingTask(false);
       toast.error(errorMessage(err));
     } finally {
       setBusy('');
@@ -1014,16 +1009,18 @@ export default function TaskDetail() {
     );
   }
 
-  const status = statusDescriptor(task.status);
-  const closed = status.stage === 'closed';
-  const currentIndex = task.stageIndex;
-  const canResume = canResumeStatus(task.status);
-  const canDispatch = Boolean(task.teamId) && canDispatchStatus(task.status);
-  const canPause = canPauseStatus(task.status);
-  const canCancel = canCancelStatus(task.status);
-  const canReassign = canReassignStatus(task.status) && seats.length > 0;
-  const reviewLocked = isReviewLockedStatus(task.status);
-  const canReset = task.status !== 'inbox' && canResetStatus(task.status);
+  const {
+    status,
+    closed,
+    currentIndex,
+    canResume,
+    canDispatch,
+    canPause,
+    canCancel,
+    canReassign,
+    reviewLocked,
+    canReset,
+  } = taskDetailModel(task, seats);
 
   return (
     <div className="h-full overflow-hidden">
