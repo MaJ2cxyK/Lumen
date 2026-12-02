@@ -6,13 +6,19 @@ Lumen is a local-first multi-agent workbench for Windows. It turns projects, tea
 
 Current version: `0.1.3`, SQLite schema `v8`. The project is still early-stage: core capabilities are complete, but cross-platform support and frontend automation are not fully closed yet. Auto-update has been verified end to end on Windows (`0.1.0 → 0.1.1 → 0.1.2`). Read "Known limitations" and "Handover notes" before taking over.
 
-Install from [Releases](https://github.com/MaJ2cxyK/Lumen/releases/latest). MIT licensed.
+Install from [Releases](https://github.com/MaJ2cxyK/Lumen/releases/latest). MIT licensed. Release notes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Demo
 
 Create a task → pick a team → dispatch → approve → review changes, in about 10 seconds:
 
 ![Demo](docs/screenshots/demo.gif)
+
+1. Create a task and assign a team.
+2. Dispatch: the stage gate pauses the run before a high-risk `Bash` call.
+3. Approve once, or save an allow rule, and the run continues.
+4. Open the task to watch streamed agent messages, usage, and budget.
+5. Review the diff, then apply it, commit, or open a PR.
 
 ## Screenshots
 

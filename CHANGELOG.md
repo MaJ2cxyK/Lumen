@@ -4,6 +4,19 @@ All notable changes to Lumen are documented here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Generated frontend command names, argument shapes, and result types from the Rust Tauri signatures, with a CI drift check.
+- Characterization tests for the browser preview layer and focused tests for task actions, commands, and the detail loader.
+
+### Changed
+
+- Centralized task lifecycle transitions behind one module shared by commands, approvals, and the orchestrator.
+- Split `runtime`, `orchestrator`, and the Tauri commands into layered modules by responsibility.
+- Reduced `TaskDetail` to a view over a task action model, command namespace, and detail reader.
+- Split browser preview handlers by domain behind a thin `mock.ts` facade.
+- Split language state into `i18nCore` and moved backend language sync out of the React provider.
+
 ## [0.1.3] - 2026-11-27
 
 ### Changed

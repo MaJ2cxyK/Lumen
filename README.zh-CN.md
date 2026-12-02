@@ -4,7 +4,7 @@
 
 Lumen 是一个面向 Windows 的本地多 Agent 协同工作台。它把项目、团队、席位、任务、运行、审批、预算和 Git 变更审阅组织成一条可追踪的本地流水线，让 Claude Code、OpenCode 等 CLI Agent 在明确的授权和成本边界内协作。
 
-> **Lumen** — a local-first multi-agent workbench for Windows. It orchestrates CLI coding agents (Claude Code, OpenCode, and more) across projects, teams, tasks, approvals, budgets, and Git review, with AppContainer/Job Object isolation and explicit cost boundaries. Install from [Releases](https://github.com/MaJ2cxyK/Lumen/releases/latest). MIT licensed.
+> **Lumen** — a local-first multi-agent workbench for Windows. It orchestrates CLI coding agents (Claude Code, OpenCode, and more) across projects, teams, tasks, approvals, budgets, and Git review, with AppContainer/Job Object isolation and explicit cost boundaries. Install from [Releases](https://github.com/MaJ2cxyK/Lumen/releases/latest). MIT licensed. Release notes: [CHANGELOG.md](CHANGELOG.md).
 
 当前版本：`0.1.3`，SQLite schema `v8`。项目仍处于早期阶段：核心能力完整，但跨平台和前端自动化测试尚未完全收口；Windows 上的自动更新已完成 `0.1.0 → 0.1.1 → 0.1.2` 连续实测。接手前请先阅读本文的“已知边界”和“接手提示”。
 
@@ -13,6 +13,12 @@ Lumen 是一个面向 Windows 的本地多 Agent 协同工作台。它把项目�
 建任务 → 选择团队 → 派发 → 审批 → 变更审查，全流程约 10 秒：
 
 ![演示](docs/screenshots/demo.gif)
+
+1. 新建任务并选择团队。
+2. 派发后，高风险 `Bash` 调用会先停在阶段门禁。
+3. 单次批准或保存放行规则后，运行继续。
+4. 打开任务，查看流式 Agent 消息、用量与预算。
+5. 审阅 diff，再选择应用、提交或创建 PR。
 
 ## 界面预览
 
