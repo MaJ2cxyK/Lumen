@@ -1,5 +1,6 @@
 import type { PreviewCommand, PreviewHandler } from './commands';
 import type { PreviewContext } from './context';
+import { APPROVAL_COMMANDS, handleApprovals } from './approvals';
 import { DATA_COMMANDS, handleData } from './data';
 import { INTEGRATION_COMMANDS, handleIntegrations } from './integrations';
 import { PROJECT_COMMANDS, handleProjects } from './projects';
@@ -19,6 +20,7 @@ type PreviewDomain = {
 };
 
 const domains: PreviewDomain[] = [
+  { commands: APPROVAL_COMMANDS, handler: handleApprovals },
   { commands: PROJECT_COMMANDS, handler: handleProjects },
   { commands: DATA_COMMANDS, handler: handleData },
   { commands: INTEGRATION_COMMANDS, handler: handleIntegrations },
