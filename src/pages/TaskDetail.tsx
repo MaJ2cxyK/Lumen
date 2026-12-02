@@ -62,6 +62,7 @@ import {
   type TaskRunAction,
 } from '../lib/taskDetail';
 import { createTaskDetailCommands } from '../lib/taskDetailCommands';
+import { loadTaskDetail } from '../lib/taskDetailReader';
 import { useAppStore } from '../store';
 import {
   formatBytes,
@@ -349,45 +350,19 @@ export default function TaskDetail() {
 
   const load = useCallback(async () => {
     try {
-      const found = await api.taskGet(id);
-      setTask(found);
-      const [
-        messageList,
-        runList,
-        seatList,
-        callList,
-        childList,
-        depList,
-        checklistItems,
-        attachmentList,
-        projectTaskList,
-        branch,
-        snapshotList,
-      ] = await Promise.all([
-        api.taskMessages(id),
-        api.runsList({ taskId: id, limit: 50 }),
-        found.teamId ? api.seatsList(found.teamId) : Promise.resolve<Seat[]>([]),
-        api.toolCallsList(id, 200),
-        api.taskChildren(id),
-        api.taskDependencies(id),
-        api.taskChecklistGet(id),
-        api.taskAttachments(id),
-        api.tasksList({ projectId: found.projectId }),
-        api.taskReviewBranchInfo(id),
-        api.taskSnapshots(id),
-      ]);
-      setMessages(messageList);
-      setHasOlder(messageList.length >= 200);
-      setRuns(runList);
-      setToolCalls(callList);
-      setSeats([...seatList].sort((a, b) => a.orderIndex - b.orderIndex));
-      setChildren(childList);
-      setDeps(depList);
-      setChecklist(checklistItems);
-      setAttachments(attachmentList);
-      setProjectTasks(projectTaskList.filter((item) => item.id !== found.id));
-      setBranchInfo(branch);
-      setSnapshots(snapshotList);
+      const data = await loadTaskDetail(id, { onTask: setTask });
+      setMessages(data.messages);
+      setHasOlder(data.messages.length >= 200);
+      setRuns(data.runs);
+      setToolCalls(data.toolCalls);
+      setSeats(data.seats);
+      setChildren(data.children);
+      setDeps(data.dependencies);
+      setChecklist(data.checklist);
+      setAttachments(data.attachments);
+      setProjectTasks(data.projectTasks);
+      setBranchInfo(data.branch);
+      setSnapshots(data.snapshots);
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {

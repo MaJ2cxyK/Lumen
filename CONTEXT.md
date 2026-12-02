@@ -21,6 +21,9 @@ The terminal task stage that groups `completed` and `cancelled` tasks. The statu
 **Needs you**:
 The task requires user action. This is true for `inbox`, `waiting_approval`, `paused`, and `blocked`, or when an inactive task has a pending review.
 
+**Task action**:
+A user-invoked operation on one task: dispatch, retry, resume, pause, cancel, reset, reassign, review, branch, PR, edit, or attach. The task detail read model exposes which actions are legal; the command layer owns API sequencing and refresh policy.
+
 **Run status**:
 The lifecycle state of one execution attempt. Run status includes values that are not task statuses, including `paused_budget` and `failed`.
 _Avoid_: task status
