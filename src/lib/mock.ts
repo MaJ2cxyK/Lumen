@@ -1,11 +1,12 @@
 import { createPreviewContext } from './preview/context';
 import { findPreviewHandler } from './preview/registry';
 import { load } from './preview/store';
+import type { CommandName } from './commandNames';
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function mockInvoke<T>(
-  cmd: string,
+  cmd: CommandName,
   rawArgs?: Record<string, unknown>,
 ): Promise<T> {
   await delay(50 + Math.random() * 90);

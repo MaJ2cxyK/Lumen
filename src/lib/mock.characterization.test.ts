@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CommandName } from './commandNames';
 import { mockInvoke, resetMockData } from './mock';
 import type { Approval, Project, Task, TaskPage } from './types';
 
@@ -93,7 +94,7 @@ describe('browser preview characterization', () => {
   });
 
   it('rejects commands that are not registered', async () => {
-    await expect(mockInvoke('no_such_command')).rejects.toThrow(
+    await expect(mockInvoke('no_such_command' as CommandName)).rejects.toThrow(
       '未实现的命令：no_such_command',
     );
   });

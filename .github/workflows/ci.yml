@@ -25,6 +25,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run contract:check
       - run: npm test
       - run: npm run build
       - run: npm run ui:clip-audit

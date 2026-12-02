@@ -1,6 +1,7 @@
 import { isTauri } from './env';
 import { tr } from './i18n';
 import { mockInvoke } from './mock';
+import type { CommandName } from './commandNames';
 import type {
   Agent,
   AgentStat,
@@ -50,7 +51,7 @@ function clean(args: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
-async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+async function call<T>(cmd: CommandName, args?: Record<string, unknown>): Promise<T> {
   const payload = clean(args ?? {});
   if (isTauri) {
     const { invoke } = await import('@tauri-apps/api/core');

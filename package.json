@@ -23,6 +23,8 @@
     "sign:verify": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-signature.ps1 -AllowUnsigned",
     "sign:verify:strict": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-signature.ps1",
     "guard:public": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-public-repo.ps1",
+    "contract:sync": "node scripts/sync-command-contract.mjs",
+    "contract:check": "node scripts/sync-command-contract.mjs --check",
     "updater:key": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/gen-updater-key.ps1",
     "release:update": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1",
     "release:ci": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-ci.ps1",

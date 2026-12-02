@@ -69,6 +69,7 @@ npm run tauri dev
 | `npm run tauri dev` | Start the full desktop app |
 | `npm run build` | TypeScript check + production frontend build |
 | `npm run typecheck` | Run `tsc --noEmit` only |
+| `npm run contract:check` | Verify the generated TS command names match the Tauri handler list |
 | `npm test` | Run frontend Vitest tests |
 | `npm run test:watch` | Run frontend tests in watch mode |
 | `npm run ui:clip-audit` | Shadow-clipping audit over 13 routes in both languages |
