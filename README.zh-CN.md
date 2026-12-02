@@ -69,7 +69,7 @@ npm run tauri dev
 | `npm run tauri dev` | 启动完整桌面应用 |
 | `npm run build` | TypeScript 检查 + 前端生产构建 |
 | `npm run typecheck` | 仅执行 `tsc --noEmit` |
-| `npm run contract:check` | 校验前端生成的命令名与 Tauri 注册列表一致 |
+| `npm run contract:check` | 校验前端生成的命令契约与 Tauri 注册列表一致 |
 | `npm test` | 运行前端 Vitest 测试 |
 | `npm run test:watch` | 监听模式运行前端测试 |
 | `npm run ui:clip-audit` | 对 `dist` 做 13 路由 + 双语的阴影裁切巡检 |
