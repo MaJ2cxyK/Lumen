@@ -1,6 +1,7 @@
 import type { PreviewCommand, PreviewHandler } from './commands';
 import type { PreviewContext } from './context';
 import { DATA_COMMANDS, handleData } from './data';
+import { INTEGRATION_COMMANDS, handleIntegrations } from './integrations';
 import { PROJECT_COMMANDS, handleProjects } from './projects';
 
 const handlers = new Map<PreviewCommand, PreviewHandler>();
@@ -13,6 +14,7 @@ type PreviewDomain = {
 const domains: PreviewDomain[] = [
   { commands: PROJECT_COMMANDS, handler: handleProjects },
   { commands: DATA_COMMANDS, handler: handleData },
+  { commands: INTEGRATION_COMMANDS, handler: handleIntegrations },
 ];
 
 for (const domain of domains) {
