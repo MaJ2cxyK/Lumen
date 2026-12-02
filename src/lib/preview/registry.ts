@@ -1,11 +1,24 @@
 import type { PreviewCommand, PreviewHandler } from './commands';
 import type { PreviewContext } from './context';
+import { DATA_COMMANDS, handleData } from './data';
 import { PROJECT_COMMANDS, handleProjects } from './projects';
 
 const handlers = new Map<PreviewCommand, PreviewHandler>();
 
-for (const command of PROJECT_COMMANDS) {
-  handlers.set(command, handleProjects);
+type PreviewDomain = {
+  commands: readonly PreviewCommand[];
+  handler: PreviewHandler;
+};
+
+const domains: PreviewDomain[] = [
+  { commands: PROJECT_COMMANDS, handler: handleProjects },
+  { commands: DATA_COMMANDS, handler: handleData },
+];
+
+for (const domain of domains) {
+  for (const command of domain.commands) {
+    handlers.set(command, domain.handler);
+  }
 }
 
 export function findPreviewHandler(

@@ -232,27 +232,6 @@ export async function mockInvoke<T>(cmd: string, rawArgs?: Record<string, unknow
       return undefined as T;
     case 'open_data_dir':
       return undefined as T;
-    case 'open_backup_dir':
-      return undefined as T;
-    case 'data_backup': {
-      const name = `lumen-${now}.db`;
-      const path = `D:\\Lumen\\backups\\${name}`;
-      const items = mockBackups();
-      items.unshift({
-        name,
-        path,
-        size: 1_600_000 + Math.floor(Math.random() * 800_000),
-        createdAt: now,
-      });
-      saveMockBackups(items);
-      return path as T;
-    }
-    case 'data_export':
-      return `D:\\Lumen\\exports\\lumen-export-${now}.json` as T;
-    case 'backups_list':
-      return mockBackups().sort((a, b) => b.createdAt - a.createdAt) as T;
-    case 'data_restore':
-      return undefined as T;
     case 'sandbox_probe':
       return {
         ok: true,
