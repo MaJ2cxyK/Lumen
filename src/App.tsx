@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import { Loading } from './components/ui';
+import { api } from './lib/api';
 import { I18nProvider, useI18n } from './lib/i18n';
 
 // 路由级代码分割：首屏只加载总览，其余页面按需加载。
@@ -37,6 +38,12 @@ export default function App() {
 
 function AppRoutes() {
   const { lang } = useI18n();
+
+  // 语言切换后同步后端语言；失败时保持后端原语言即可。
+  useEffect(() => {
+    void api.setBackendLang(lang).catch(() => {});
+  }, [lang]);
+
   return (
     <HashRouter key={lang}>
       <Routes>

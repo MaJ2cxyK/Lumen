@@ -1,5 +1,5 @@
 import { isTauri } from './env';
-import { tr } from './i18n';
+import { tr } from './i18nCore';
 import type { UpdateChannel } from './updatePrefs';
 import type { Update } from '@tauri-apps/plugin-updater';
 

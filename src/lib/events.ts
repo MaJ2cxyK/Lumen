@@ -1,3 +1,4 @@
+import { listen } from '@tauri-apps/api/event';
 import { isTauri } from './env';
 
 type Handler<T> = (payload: T) => void;
@@ -13,7 +14,6 @@ export async function onEvent<T>(
   handler: Handler<T>,
 ): Promise<() => void> {
   if (isTauri) {
-    const { listen } = await import('@tauri-apps/api/event');
     return listen<T>(name, (event) => handler(event.payload));
   }
   const listener = (event: Event) => {

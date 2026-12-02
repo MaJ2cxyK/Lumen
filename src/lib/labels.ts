@@ -1,4 +1,4 @@
-import { tr } from './i18n';
+import { tr } from './i18nCore';
 
 export interface ToneMeta {
   label: string;

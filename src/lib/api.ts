@@ -1,5 +1,5 @@
 import { isTauri } from './env';
-import { tr } from './i18n';
+import { tr } from './i18nCore';
 import { mockInvoke } from './mock';
 import type { CallArgs, CommandResults } from './commandArgs';
 import type { CommandName } from './commandNames';

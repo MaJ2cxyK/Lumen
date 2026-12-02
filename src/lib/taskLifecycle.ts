@@ -1,4 +1,4 @@
-import { tr } from './i18n';
+import { tr } from './i18nCore';
 import type { Task, TaskStatus } from './types';
 
 export type { TaskStatus };

@@ -1,6 +1,6 @@
 import { format, formatDistanceToNow } from 'date-fns';
 import { enUS, zhCN } from 'date-fns/locale';
-import { currentLang } from './i18n';
+import { currentLang } from './i18nCore';
 
 function dateLocale() {
   return currentLang() === 'en' ? enUS : zhCN;
