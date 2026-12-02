@@ -3,6 +3,7 @@ import type { PreviewContext } from './context';
 import { DATA_COMMANDS, handleData } from './data';
 import { INTEGRATION_COMMANDS, handleIntegrations } from './integrations';
 import { PROJECT_COMMANDS, handleProjects } from './projects';
+import { RUN_COMMANDS, handleRuns } from './runs';
 import { SYSTEM_COMMANDS, handleSystem } from './system';
 import { TASK_COMMANDS, handleTasks } from './tasks';
 import { TASK_RUN_COMMANDS, handleTaskRuns } from './taskRuns';
@@ -25,6 +26,7 @@ const domains: PreviewDomain[] = [
   { commands: TEAM_COMMANDS, handler: handleTeams },
   { commands: TASK_COMMANDS, handler: handleTasks },
   { commands: TASK_RUN_COMMANDS, handler: handleTaskRuns },
+  { commands: RUN_COMMANDS, handler: handleRuns },
 ];
 
 for (const domain of domains) {
