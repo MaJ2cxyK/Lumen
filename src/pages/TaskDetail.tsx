@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -59,7 +59,9 @@ import {
   planTaskAction,
   taskDetailModel,
   type TaskAction,
+  type TaskRunAction,
 } from '../lib/taskDetail';
+import { createTaskDetailCommands } from '../lib/taskDetailCommands';
 import { useAppStore } from '../store';
 import {
   formatBytes,
@@ -393,6 +395,17 @@ export default function TaskDetail() {
     }
   }, [id]);
 
+  const commands = useMemo(
+    () =>
+      createTaskDetailCommands(id, {
+        reload: load,
+        refreshRuns,
+        refreshReview,
+        refreshNeedsYou,
+      }),
+    [id, load, refreshRuns, refreshReview, refreshNeedsYou],
+  );
+
   // 事件可能在短时间内连续触发，合并成一次刷新，避免事件风暴造成重复请求。
   const scheduleRefresh = useCallback(() => {
     if (refreshTimer.current) clearTimeout(refreshTimer.current);
@@ -581,19 +594,17 @@ export default function TaskDetail() {
     }
   }
 
-  async function performRun(kind: 'dispatch' | 'retry' | 'resume') {
+  async function performRun(kind: TaskRunAction) {
     if (!task) return;
     setBusy(kind);
-    try {
+    const notify = (snapshot: string | null) => {
       if (kind === 'dispatch') {
-        const snapshot = await api.taskDispatch(task.id);
         toast.success(
           snapshot
             ? t('任务已派发，已生成运行前快照', 'Task dispatched; pre-run snapshot created')
             : t('任务已派发', 'Task dispatched'),
         );
       } else if (kind === 'resume') {
-        const snapshot = await api.taskResume(task.id);
         toast.success(
           snapshot
             ? t(
@@ -606,7 +617,6 @@ export default function TaskDetail() {
               ),
         );
       } else {
-        const snapshot = await api.taskRetryStage(task.id);
         toast.success(
           snapshot
             ? t(
@@ -620,7 +630,15 @@ export default function TaskDetail() {
         );
       }
       setRunConfirm(null);
-      await load();
+    };
+    try {
+      if (kind === 'dispatch') {
+        await commands.run.dispatch(task.id, notify);
+      } else if (kind === 'resume') {
+        await commands.run.resume(task.id, notify);
+      } else {
+        await commands.run.retry(task.id, notify);
+      }
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -643,17 +661,17 @@ export default function TaskDetail() {
     if (!task || !reassignAgentId) return;
     setBusy('reassign');
     try {
-      const snapshot = await api.taskReassign(task.id, reassignAgentId);
-      toast.success(
-        snapshot
-          ? t(
-              '已改派并从当前阶段重跑，已生成运行前快照',
-              'Reassigned and rerunning from the current stage; pre-run snapshot created',
-            )
-          : t('已改派并从当前阶段重跑', 'Reassigned and rerunning from the current stage'),
-      );
-      setReassignOpen(false);
-      await load();
+      await commands.run.reassign(task.id, reassignAgentId, (snapshot) => {
+        toast.success(
+          snapshot
+            ? t(
+                '已改派并从当前阶段重跑，已生成运行前快照',
+                'Reassigned and rerunning from the current stage; pre-run snapshot created',
+              )
+            : t('已改派并从当前阶段重跑', 'Reassigned and rerunning from the current stage'),
+        );
+        setReassignOpen(false);
+      });
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -763,23 +781,21 @@ export default function TaskDetail() {
   async function performBranch() {
     if (!task || !branchName.trim()) return;
     setBranchBusy(true);
+    const name = branchName.trim();
+    const notify = () => {
+      toast.success(
+        branchMode === 'create'
+          ? t(`已创建并切换到分支 ${name}`, `Created and switched to branch ${name}`)
+          : t(`已切换到分支 ${name}`, `Switched to branch ${name}`),
+      );
+      setBranchOpen(false);
+    };
     try {
       if (branchMode === 'create') {
-        await api.taskReviewBranchCreate(task.id, branchName.trim());
-        toast.success(
-          t(
-            `已创建并切换到分支 ${branchName.trim()}`,
-            `Created and switched to branch ${branchName.trim()}`,
-          ),
-        );
+        await commands.review.branchCreate(name, notify);
       } else {
-        await api.taskReviewBranchSwitch(task.id, branchName.trim());
-        toast.success(
-          t(`已切换到分支 ${branchName.trim()}`, `Switched to branch ${branchName.trim()}`),
-        );
+        await commands.review.branchSwitch(name, notify);
       }
-      setBranchOpen(false);
-      await load();
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -791,10 +807,10 @@ export default function TaskDetail() {
     if (!task || !rollbackTarget) return;
     setRollbackBusy(true);
     try {
-      const message = await api.taskSnapshotRollback(task.id, rollbackTarget.path);
-      toast.success(message);
-      setRollbackTarget(null);
-      await Promise.all([load(), refreshReview()]);
+      await commands.review.rollback(rollbackTarget.path, (message) => {
+        toast.success(message);
+        setRollbackTarget(null);
+      });
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -806,7 +822,7 @@ export default function TaskDetail() {
     if (!task) return;
     setPrBusy(true);
     try {
-      setPrResult(await api.taskReviewPr(task.id, prTitle, prBody));
+      setPrResult(await commands.review.pr(prTitle, prBody));
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -859,20 +875,24 @@ export default function TaskDetail() {
     setBusy(plan.kind);
     try {
       if (plan.kind === 'pause') {
-        await api.taskPause(task.id);
-        toast.success(
-          t('任务已暂停，继续时从当前阶段重跑', 'Task paused; resuming reruns from the current stage'),
+        await commands.run.pause(task.id, () =>
+          toast.success(
+            t('任务已暂停，继续时从当前阶段重跑', 'Task paused; resuming reruns from the current stage'),
+          ),
         );
       } else if (plan.kind === 'cancel') {
         setStoppingTask(true);
-        await api.taskCancel(task.id);
-        // 后端已发出取消信号，但运行退出是异步的，这里不提前宣称“已停止”。
-        toast.info(t('停止信号已发出，等待运行退出', 'Stop signal sent; waiting for the run to exit'));
+        await commands.run.cancel(task.id, () =>
+          // 后端已发出取消信号，但运行退出是异步的，这里不提前宣称“已停止”。
+          toast.info(
+            t('停止信号已发出，等待运行退出', 'Stop signal sent; waiting for the run to exit'),
+          ),
+        );
       } else {
-        await api.taskReset(task.id);
-        toast.success(t('任务已重置', 'Task reset'));
+        await commands.run.reset(task.id, () =>
+          toast.success(t('任务已重置', 'Task reset')),
+        );
       }
-      await load();
     } catch (err) {
       if (plan.kind === 'cancel') setStoppingTask(false);
       toast.error(errorMessage(err));
@@ -892,7 +912,7 @@ export default function TaskDetail() {
     setPromptOpen(true);
     setPromptLoading(true);
     try {
-      const text = await api.runPrompt(run.id);
+      const text = await commands.run.prompt(run.id);
       setPromptText(
         text ?? t('该运行没有保存提示词快照。', 'No prompt snapshot was saved for this run.'),
       );
@@ -907,9 +927,11 @@ export default function TaskDetail() {
   async function cancelRun(run: Run) {
     setStoppingRun(run.id);
     try {
-      await api.runCancel(run.id);
-      toast.info(t('取消信号已发出，等待运行退出', 'Cancel signal sent; waiting for the run to exit'));
-      await Promise.all([load(), refreshRuns()]);
+      await commands.run.cancelRun(run.id, () =>
+        toast.info(
+          t('取消信号已发出，等待运行退出', 'Cancel signal sent; waiting for the run to exit'),
+        ),
+      );
     } catch (err) {
       setStoppingRun(null);
       toast.error(errorMessage(err));
@@ -920,7 +942,7 @@ export default function TaskDetail() {
     setDiffLoading(true);
     setDiffFile({ path, patch: '', truncated: false, binary: false });
     try {
-      setDiffFile(await api.taskReviewDiff(id, path));
+      setDiffFile(await commands.review.diff(path));
     } catch (err) {
       toast.error(errorMessage(err));
       setDiffFile(null);
@@ -932,11 +954,10 @@ export default function TaskDetail() {
   async function revertFile(path: string) {
     setReviewBusy('revert');
     try {
-      await api.taskReviewRevert(id, path);
-      toast.success(t('已还原该文件', 'File reverted'));
-      setDiffFile(null);
-      await refreshReview();
-      await refreshNeedsYou();
+      await commands.review.revert(path, () => {
+        toast.success(t('已还原该文件', 'File reverted'));
+        setDiffFile(null);
+      });
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -947,12 +968,11 @@ export default function TaskDetail() {
   async function commitReview() {
     setReviewBusy('commit');
     try {
-      const sha = await api.taskReviewCommit(id, commitMessage);
-      toast.success(t(`已提交 ${sha}`, `Committed ${sha}`));
-      setCommitOpen(false);
-      setCommitMessage('');
-      await refreshReview();
-      await refreshNeedsYou();
+      await commands.review.commit(commitMessage, (sha) => {
+        toast.success(t(`已提交 ${sha}`, `Committed ${sha}`));
+        setCommitOpen(false);
+        setCommitMessage('');
+      });
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -964,19 +984,21 @@ export default function TaskDetail() {
     setReviewBusy(kind);
     try {
       if (kind === 'apply') {
-        const sha = await api.taskReviewApply(id);
-        toast.success(t(`已应用到项目 ${sha}`, `Applied to project ${sha}`));
+        await commands.review.apply((sha) => {
+          toast.success(t(`已应用到项目 ${sha}`, `Applied to project ${sha}`));
+          setConfirmKind(null);
+        });
       } else if (kind === 'revertAll') {
-        await api.taskReviewRevertAll(id);
-        toast.success(t('已还原全部改动', 'All changes reverted'));
+        await commands.review.revertAll(() => {
+          toast.success(t('已还原全部改动', 'All changes reverted'));
+          setConfirmKind(null);
+        });
       } else {
-        await api.taskReviewCleanup(id);
-        toast.success(t('隔离工作区已清理', 'Isolated workspace cleaned up'));
+        await commands.review.cleanup(() => {
+          toast.success(t('隔离工作区已清理', 'Isolated workspace cleaned up'));
+          setConfirmKind(null);
+        });
       }
-      setConfirmKind(null);
-      await refreshReview();
-      await refreshNeedsYou();
-      if (kind === 'cleanup') await load();
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
