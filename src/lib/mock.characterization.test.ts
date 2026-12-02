@@ -91,4 +91,10 @@ describe('browser preview characterization', () => {
     });
     expect(approved.some((approval) => approval.id === 'ap_stage')).toBe(true);
   });
+
+  it('rejects commands that are not registered', async () => {
+    await expect(mockInvoke('no_such_command')).rejects.toThrow(
+      '未实现的命令：no_such_command',
+    );
+  });
 });

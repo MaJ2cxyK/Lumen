@@ -35,6 +35,9 @@ const domains: PreviewDomain[] = [
 
 for (const domain of domains) {
   for (const command of domain.commands) {
+    if (handlers.has(command)) {
+      throw new Error(`duplicate preview command registration: ${command}`);
+    }
     handlers.set(command, domain.handler);
   }
 }

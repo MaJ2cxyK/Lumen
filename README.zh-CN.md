@@ -59,7 +59,7 @@ npm ci
 npm run tauri dev
 ```
 
-`npm run tauri dev` 会先启动 Vite，再拉起 Tauri 窗口。仅调试前端时可以执行 `npm run dev`，浏览器预览会使用 `src/lib/mock.ts` 的本地模拟数据。
+`npm run tauri dev` 会先启动 Vite，再拉起 Tauri 窗口。仅调试前端时可以执行 `npm run dev`，浏览器预览会通过 `src/lib/mock.ts` 分发到 `src/lib/preview/` 下的本地处理器。
 
 ## 常用命令
 
@@ -109,7 +109,7 @@ Tauri commands（src-tauri/src/commands/，约 100 个命令）
 |---|---|
 | `src/pages/` | 总览、项目、任务、审批、历史、用量、预算、设置等页面 |
 | `src/lib/api.ts` | Tauri invoke / event 的统一封装 |
-| `src/lib/mock.ts` | 浏览器预览用的后端模拟，约 2400 行 |
+| `src/lib/preview/` | 浏览器预览适配层：命令注册表、按领域拆分的处理器、种子数据存储与模拟器 |
 | `src/lib/taskLifecycle.ts` | 持久化任务状态、派生看板阶段、注意力规则与共享动作守卫 |
 | `src-tauri/src/commands/` | 按领域拆分的命令模块：任务、团队、项目、运行、审批、Provider、数据、用量与系统 |
 | `src-tauri/src/orchestrator/` | 派发与恢复入口；`pipeline.rs`、`context.rs`、`gate.rs` |
@@ -119,7 +119,7 @@ Tauri commands（src-tauri/src/commands/，约 100 个命令）
 | `src-tauri/src/db.rs` | schema、迁移、事件序号、消息与清理 |
 | `src-tauri/src/sandbox/` | Windows AppContainer / 命名管道 / ACL |
 
-`src-tauri/src/commands/` 已按领域拆分，修改时尽量只动对应模块；`TaskDetail.tsx` 与 `mock.ts` 仍是最大的两个前端文件。
+`src-tauri/src/commands/` 已按领域拆分，修改时尽量只动对应模块；`TaskDetail.tsx` 仍是最大的前端文件；预览层已拆到 `src/lib/preview/`，由薄 `mock.ts` façade 统一分发。
 
 ## 核心流程
 

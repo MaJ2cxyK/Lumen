@@ -59,7 +59,7 @@ npm ci
 npm run tauri dev
 ```
 
-`npm run tauri dev` starts Vite and then opens the Tauri window. To debug the frontend only, run `npm run dev`; the browser preview uses the local mock data in `src/lib/mock.ts`.
+`npm run tauri dev` starts Vite and then opens the Tauri window. To debug the frontend only, run `npm run dev`; the browser preview dispatches through `src/lib/mock.ts` into the local handlers under `src/lib/preview/`.
 
 ## Common commands
 
@@ -109,7 +109,7 @@ Tauri commands (src-tauri/src/commands/, ~100 commands)
 |---|---|
 | `src/pages/` | Dashboard, projects, tasks, approvals, history, usage, budgets, settings |
 | `src/lib/api.ts` | Unified Tauri invoke / event wrapper |
-| `src/lib/mock.ts` | Backend mock for browser preview (~2,400 lines) |
+| `src/lib/preview/` | Browser-preview adapter: command registry, per-domain handlers, seeded store, and simulator |
 | `src/lib/taskLifecycle.ts` | Persisted task status, derived board stage, attention rules, and shared action guards |
 | `src-tauri/src/commands/` | Domain command modules for tasks, teams, projects, runs, approvals, providers, data, usage, and system |
 | `src-tauri/src/orchestrator/` | Dispatch and resume entry points; `pipeline.rs`, `context.rs`, `gate.rs` |
@@ -119,7 +119,7 @@ Tauri commands (src-tauri/src/commands/, ~100 commands)
 | `src-tauri/src/db.rs` | Schema, migrations, event sequence, messages, cleanup |
 | `src-tauri/src/sandbox/` | Windows AppContainer / named pipes / ACL |
 
-`src-tauri/src/commands/` is split by domain; keep changes inside the owning module. `TaskDetail.tsx` and `mock.ts` remain the largest frontend files.
+`src-tauri/src/commands/` is split by domain; keep changes inside the owning module. `TaskDetail.tsx` remains the largest frontend file; the preview layer is split into `src/lib/preview/` and reaches it through a thin `mock.ts` façade.
 
 ## Core flow
 
