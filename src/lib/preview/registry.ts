@@ -5,6 +5,7 @@ import { INTEGRATION_COMMANDS, handleIntegrations } from './integrations';
 import { PROJECT_COMMANDS, handleProjects } from './projects';
 import { SYSTEM_COMMANDS, handleSystem } from './system';
 import { TASK_COMMANDS, handleTasks } from './tasks';
+import { TASK_RUN_COMMANDS, handleTaskRuns } from './taskRuns';
 import { TEAM_COMMANDS, handleTeams } from './teams';
 import { USAGE_COMMANDS, handleUsage } from './usage';
 
@@ -23,6 +24,7 @@ const domains: PreviewDomain[] = [
   { commands: SYSTEM_COMMANDS, handler: handleSystem },
   { commands: TEAM_COMMANDS, handler: handleTeams },
   { commands: TASK_COMMANDS, handler: handleTasks },
+  { commands: TASK_RUN_COMMANDS, handler: handleTaskRuns },
 ];
 
 for (const domain of domains) {
