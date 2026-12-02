@@ -54,23 +54,9 @@ import {
   type MockDB,
 } from './preview/store';
 import { TEMPLATES } from './preview/seed';
-
-function trackEvent(type: string, payload: unknown, taskId?: string | null) {
-  const db = load();
-  db.seq += 1;
-  const event: EventItem = {
-    id: uid('e'),
-    seq: db.seq,
-    projectId: null,
-    taskId: taskId ?? null,
-    runId: null,
-    type,
-    actor: 'user',
-    payload,
-    createdAt: Date.now(),
-  };
-  db.events.push(event);
-}
+import { createPreviewContext } from './preview/context';
+import { findPreviewHandler } from './preview/registry';
+import { trackEvent } from './preview/telemetry';
 
 function dateKey(ms: number): string {
   const d = new Date(ms);
@@ -219,6 +205,11 @@ export async function mockInvoke<T>(cmd: string, rawArgs?: Record<string, unknow
   const db = load();
   const args = (rawArgs ?? {}) as Record<string, any>;
   const now = Date.now();
+
+  const previewHandler = findPreviewHandler(cmd);
+  if (previewHandler) {
+    return previewHandler(createPreviewContext(db, now), args) as T;
+  }
 
   switch (cmd) {
     case 'app_info': {
@@ -566,72 +557,6 @@ export async function mockInvoke<T>(cmd: string, rawArgs?: Record<string, unknow
       db.extensions = db.extensions.filter((e) => e.id !== args.id);
       save();
       return undefined as T;
-    case 'projects_list':
-      return [...db.projects].sort((a, b) => b.updatedAt - a.updatedAt) as T;
-    case 'project_git_check':
-      return {
-        isGit: true,
-        reason: null,
-      } as T;
-    case 'project_create': {
-      const name = String(args.name ?? '').trim();
-      const path = String(args.path ?? '').trim();
-      if (!name) throw new Error('项目名称不能为空');
-      if (!path) throw new Error('请选择项目目录');
-      const project: Project = {
-        id: uid('p'),
-        name,
-        path,
-        kind: String(args.kind ?? 'app'),
-        description: args.description ? String(args.description) : null,
-        isGit: true,
-        gitReason: null,
-        createdAt: now,
-        updatedAt: now,
-      };
-      db.projects.push(project);
-      trackEvent('project.created', { name }, null);
-      save();
-      return project.id as T;
-    }
-    case 'project_update': {
-      const project = db.projects.find((p) => p.id === args.id);
-      if (!project) throw new Error('项目不存在');
-      project.name = String(args.name ?? project.name).trim();
-      project.path = String(args.path ?? project.path).trim();
-      project.kind = String(args.kind ?? project.kind);
-      project.description = args.description ? String(args.description) : null;
-      project.updatedAt = now;
-      save();
-      return undefined as T;
-    }
-    case 'project_delete': {
-      const projectId = String(args.id);
-      if (
-        db.tasks.some(
-          (t) =>
-            t.projectId === projectId &&
-            isActiveStatus(t.status),
-        )
-      ) {
-        throw new Error('项目下有任务正在运行，请先停止后再删除项目');
-      }
-      const teamIds = db.teams.filter((t) => t.projectId === projectId).map((t) => t.id);
-      db.projects = db.projects.filter((p) => p.id !== projectId);
-      db.teams = db.teams.filter((t) => t.projectId !== projectId);
-      db.seats = db.seats.filter((s) => !teamIds.includes(s.teamId));
-      const taskIds = db.tasks.filter((t) => t.projectId === projectId).map((t) => t.id);
-      db.tasks = db.tasks.filter((t) => t.projectId !== projectId);
-      db.messages = db.messages.filter((m) => !m.taskId || !taskIds.includes(m.taskId));
-      const runIds = new Set(db.runs.filter((r) => taskIds.includes(r.taskId)).map((r) => r.id));
-      db.toolCalls = db.toolCalls.filter((c) => !runIds.has(c.runId));
-      db.runs = db.runs.filter((r) => !taskIds.includes(r.taskId));
-      db.approvals = db.approvals.filter((a) => !a.taskId || !taskIds.includes(a.taskId));
-      db.usageEvents = db.usageEvents.filter((u) => u.projectId !== projectId);
-      db.budgets = db.budgets.filter((b) => !(b.scopeType === 'project' && b.scopeId === projectId));
-      save();
-      return undefined as T;
-    }
     case 'team_templates':
       return JSON.parse(JSON.stringify(TEMPLATES)) as T;
     case 'teams_list': {
