@@ -402,8 +402,9 @@ export default function TaskDetail() {
         refreshRuns,
         refreshReview,
         refreshNeedsYou,
+        refreshMessages,
       }),
-    [id, load, refreshRuns, refreshReview, refreshNeedsYou],
+    [id, load, refreshRuns, refreshReview, refreshNeedsYou, refreshMessages],
   );
 
   // 事件可能在短时间内连续触发，合并成一次刷新，避免事件风暴造成重复请求。
@@ -559,11 +560,11 @@ export default function TaskDetail() {
     if (!content || sending) return;
     setSending(true);
     try {
-      await api.taskAddNote(id, content);
-      clearTaskDraft(id);
-      setInput('');
-      atBottomRef.current = true;
-      await refreshMessages();
+      await commands.edit.addNote(id, content, () => {
+        clearTaskDraft(id);
+        setInput('');
+        atBottomRef.current = true;
+      });
       toast.success(
         t(
           taskRunning ? '已记录，将在下一阶段送达' : '备注已记录，下次派发时生效',
@@ -584,7 +585,7 @@ export default function TaskDetail() {
     if (!oldest || loadingOlder) return;
     setLoadingOlder(true);
     try {
-      const older = await api.taskMessages(id, oldest.createdAt - 1);
+      const older = await commands.edit.olderMessages(oldest.createdAt - 1);
       setMessages((prev) => [...older, ...prev]);
       setHasOlder(older.length >= 200);
     } catch (err) {
@@ -651,7 +652,7 @@ export default function TaskDetail() {
     setReassignAgentId(seats[task.stageIndex]?.agentId ?? '');
     setReassignOpen(true);
     try {
-      setAgents(await api.agentsList());
+      setAgents(await commands.run.agents());
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -687,7 +688,7 @@ export default function TaskDetail() {
     setChecklist(next);
     setChecklistBusy(true);
     try {
-      setChecklist(await api.taskChecklistSave(task.id, next));
+      setChecklist(await commands.edit.saveChecklist(task.id, next));
     } catch (err) {
       toast.error(errorMessage(err));
       void load();
@@ -711,7 +712,7 @@ export default function TaskDetail() {
     if (!items.length) return;
     setChecklistBusy(true);
     try {
-      setChecklist(await api.taskChecklistSave(task.id, items));
+      setChecklist(await commands.edit.saveChecklist(task.id, items));
       toast.success(t('已按验收标准生成清单', 'Checklist generated from acceptance criteria'));
     } catch (err) {
       toast.error(errorMessage(err));
@@ -723,9 +724,9 @@ export default function TaskDetail() {
   async function addDependency() {
     if (!task || !depPick) return;
     try {
-      await api.taskDependencyAdd(task.id, depPick);
-      setDepPick('');
-      await load();
+      await commands.edit.addDependency(task.id, depPick, () =>
+        setDepPick(''),
+      );
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -734,8 +735,7 @@ export default function TaskDetail() {
   async function removeDependency(dependsOnId: string) {
     if (!task) return;
     try {
-      await api.taskDependencyRemove(task.id, dependsOnId);
-      await load();
+      await commands.edit.removeDependency(task.id, dependsOnId);
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -747,15 +747,13 @@ export default function TaskDetail() {
     if (!paths.length) return;
     setAttachmentBusy(true);
     try {
-      for (const path of paths) {
-        await api.taskAttachmentAdd(task.id, path);
-      }
-      toast.success(
-        paths.length > 1
-          ? t(`已添加 ${paths.length} 个附件`, `${paths.length} attachments added`)
-          : t('附件已添加', 'Attachment added'),
+      await commands.attach.add(task.id, paths, () =>
+        toast.success(
+          paths.length > 1
+            ? t(`已添加 ${paths.length} 个附件`, `${paths.length} attachments added`)
+            : t('附件已添加', 'Attachment added'),
+        ),
       );
-      await load();
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -765,8 +763,7 @@ export default function TaskDetail() {
 
   async function removeAttachment(attachment: Attachment) {
     try {
-      await api.taskAttachmentDelete(attachment.id);
-      await load();
+      await commands.attach.remove(attachment.id);
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -843,16 +840,19 @@ export default function TaskDetail() {
     if (!task || !subtaskTitle.trim()) return;
     setBusy('subtask');
     try {
-      await api.taskCreate({
-        projectId: task.projectId,
-        teamId: task.teamId,
-        parentId: task.id,
-        title: subtaskTitle.trim(),
-      });
-      toast.success(t('子任务已创建', 'Subtask created'));
-      setSubtaskOpen(false);
-      setSubtaskTitle('');
-      await load();
+      await commands.edit.createSubtask(
+        {
+          projectId: task.projectId,
+          teamId: task.teamId,
+          parentId: task.id,
+          title: subtaskTitle.trim(),
+        },
+        () => {
+          toast.success(t('子任务已创建', 'Subtask created'));
+          setSubtaskOpen(false);
+          setSubtaskTitle('');
+        },
+      );
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -1655,7 +1655,7 @@ export default function TaskDetail() {
                               className="rounded p-0.5 text-muted transition-colors hover:text-ink"
                               title={t('在文件夹中显示', 'Show in folder')}
                               aria-label={t('在文件夹中显示', 'Show in folder')}
-                              onClick={() => void api.taskAttachmentReveal(attachment.id)}
+                              onClick={() => void commands.attach.reveal(attachment.id)}
                             >
                               <FolderOpen size={12} />
                             </button>

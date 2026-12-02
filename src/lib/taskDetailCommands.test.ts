@@ -36,6 +36,41 @@ function makeHarness() {
       log.push('api:prompt');
       return 'prompt';
     }),
+    agentsList: vi.fn(async () => {
+      log.push('api:agents');
+      return [];
+    }),
+    taskAddNote: vi.fn(async () => {
+      log.push('api:addNote');
+    }),
+    taskMessages: vi.fn(async () => {
+      log.push('api:messages');
+      return [];
+    }),
+    taskChecklistSave: vi.fn(async () => {
+      log.push('api:checklist');
+      return [];
+    }),
+    taskDependencyAdd: vi.fn(async () => {
+      log.push('api:dependencyAdd');
+    }),
+    taskDependencyRemove: vi.fn(async () => {
+      log.push('api:dependencyRemove');
+    }),
+    taskCreate: vi.fn(async () => {
+      log.push('api:create');
+      return 'task_new';
+    }),
+    taskAttachmentAdd: vi.fn(async () => {
+      log.push('api:attachmentAdd');
+      return {};
+    }),
+    taskAttachmentDelete: vi.fn(async () => {
+      log.push('api:attachmentDelete');
+    }),
+    taskAttachmentReveal: vi.fn(async () => {
+      log.push('api:attachmentReveal');
+    }),
     taskReviewDiff: vi.fn(async () => {
       log.push('api:diff');
       return { path: 'a.ts', patch: '', truncated: false, binary: false };
@@ -86,6 +121,9 @@ function makeHarness() {
     }),
     refreshNeedsYou: vi.fn(async () => {
       log.push('refreshNeedsYou');
+    }),
+    refreshMessages: vi.fn(async () => {
+      log.push('refreshMessages');
     }),
   };
   return { log, client, deps };
@@ -178,5 +216,33 @@ describe('taskDetailCommands', () => {
       commands.run.dispatch('task_1', () => log.push('result')),
     ).rejects.toThrow('dispatch failed');
     expect(log).toEqual([]);
+  });
+
+  it('saves a note before refreshing messages', async () => {
+    const { log, client, deps } = makeHarness();
+    const commands = createTaskDetailCommands('task_1', deps, client);
+    await commands.edit.addNote('task_1', 'content', () => log.push('result'));
+    expect(log).toEqual(['api:addNote', 'result', 'refreshMessages']);
+  });
+
+  it('reports a dependency result before reloading', async () => {
+    const { log, client, deps } = makeHarness();
+    const commands = createTaskDetailCommands('task_1', deps, client);
+    await commands.edit.addDependency('task_1', 'task_2', () =>
+      log.push('result'),
+    );
+    expect(log).toEqual(['api:dependencyAdd', 'result', 'reload']);
+  });
+
+  it('reports one attachment result for a batch', async () => {
+    const { log, client, deps } = makeHarness();
+    const commands = createTaskDetailCommands('task_1', deps, client);
+    await commands.attach.add('task_1', ['a', 'b'], () => log.push('result'));
+    expect(log).toEqual([
+      'api:attachmentAdd',
+      'api:attachmentAdd',
+      'result',
+      'reload',
+    ]);
   });
 });

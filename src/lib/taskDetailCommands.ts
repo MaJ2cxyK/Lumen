@@ -1,10 +1,12 @@
 import { api } from './api';
+import type { ChecklistItem } from './types';
 
 export interface TaskDetailCommandDeps {
   reload: () => Promise<void>;
   refreshRuns: () => Promise<void>;
   refreshReview: () => Promise<void>;
   refreshNeedsYou: () => Promise<void>;
+  refreshMessages: () => Promise<void>;
 }
 
 export type TaskDetailApi = Pick<
@@ -18,6 +20,16 @@ export type TaskDetailApi = Pick<
   | 'taskReassign'
   | 'runCancel'
   | 'runPrompt'
+  | 'agentsList'
+  | 'taskAddNote'
+  | 'taskMessages'
+  | 'taskChecklistSave'
+  | 'taskDependencyAdd'
+  | 'taskDependencyRemove'
+  | 'taskCreate'
+  | 'taskAttachmentAdd'
+  | 'taskAttachmentDelete'
+  | 'taskAttachmentReveal'
   | 'taskReviewDiff'
   | 'taskReviewRevert'
   | 'taskReviewCommit'
@@ -104,6 +116,7 @@ export function createTaskDetailCommands(
         await Promise.all([deps.reload(), deps.refreshRuns()]);
       },
       prompt: (runId: string) => client.runPrompt(runId),
+      agents: () => client.agentsList(),
     },
     review: {
       diff: (path: string) => client.taskReviewDiff(id, path),
@@ -156,6 +169,57 @@ export function createTaskDetailCommands(
         await Promise.all([deps.reload(), deps.refreshReview()]);
         return message;
       },
+    },
+    edit: {
+      addNote: async (
+        taskId: string,
+        content: string,
+        onResult?: () => void,
+      ) => {
+        await report(client.taskAddNote(taskId, content), onResult);
+        await deps.refreshMessages();
+      },
+      olderMessages: (before?: number) => client.taskMessages(id, before),
+      saveChecklist: (taskId: string, items: ChecklistItem[]) =>
+        client.taskChecklistSave(taskId, items),
+      addDependency: async (
+        taskId: string,
+        dependsOnId: string,
+        onResult?: () => void,
+      ) => {
+        await report(client.taskDependencyAdd(taskId, dependsOnId), onResult);
+        await deps.reload();
+      },
+      removeDependency: async (taskId: string, dependsOnId: string) => {
+        await report(client.taskDependencyRemove(taskId, dependsOnId));
+        await deps.reload();
+      },
+      createSubtask: async (
+        input: Parameters<TaskDetailApi['taskCreate']>[0],
+        onResult?: () => void,
+      ) => {
+        await report(client.taskCreate(input), onResult);
+        await deps.reload();
+      },
+    },
+    attach: {
+      add: async (
+        taskId: string,
+        paths: string[],
+        onResult?: () => void,
+      ) => {
+        for (const path of paths) {
+          await client.taskAttachmentAdd(taskId, path);
+        }
+        onResult?.();
+        await deps.reload();
+      },
+      remove: async (attachmentId: string, onResult?: () => void) => {
+        await report(client.taskAttachmentDelete(attachmentId), onResult);
+        await deps.reload();
+      },
+      reveal: (attachmentId: string) =>
+        client.taskAttachmentReveal(attachmentId),
     },
   };
 }
