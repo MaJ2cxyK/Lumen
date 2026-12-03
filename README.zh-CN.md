@@ -6,7 +6,7 @@ Lumen 是一个面向 Windows 的本地多 Agent 协同工作台。它把项目�
 
 > **Lumen** — a local-first multi-agent workbench for Windows. It orchestrates CLI coding agents (Claude Code, OpenCode, and more) across projects, teams, tasks, approvals, budgets, and Git review, with AppContainer/Job Object isolation and explicit cost boundaries. Install from [Releases](https://github.com/MaJ2cxyK/Lumen/releases/latest). MIT licensed. Release notes: [CHANGELOG.md](CHANGELOG.md).
 
-当前版本：`0.1.3`，SQLite schema `v8`。项目仍处于早期阶段：核心能力完整，但跨平台和前端自动化测试尚未完全收口；Windows 上的自动更新已完成 `0.1.0 → 0.1.1 → 0.1.2` 连续实测。接手前请先阅读本文的“已知边界”和“接手提示”。
+当前版本：`0.1.3`，SQLite schema `v8`。项目仍处于早期阶段：核心能力完整，但跨平台和前端自动化测试尚未完全收口；Windows 上的自动更新已完成 `0.1.0 → 0.1.1 → 0.1.2` 连续实测。接手前请先阅读本文的“已知边界”和“接手提示”。状态：项目已于 2026-12-03 暂停，恢复步骤见 [HANDOVER.md](HANDOVER.md)。
 
 ## 演示
 
@@ -246,6 +246,8 @@ cargo test --manifest-path src-tauri/Cargo.toml --all-targets
 - **许可证**：MIT，见 `LICENSE`；第三方依赖各自遵循其许可证。
 
 ## 接手提示
+
+项目暂停状态、本地文件备份清单与发布流程见 [HANDOVER.md](HANDOVER.md)。
 
 1. 先跑通“快速开始”和“测试与验收”，再改代码。
 2. 从 `commands/` 看命令边界，从 `orchestrator/pipeline.rs` 看任务状态机，从 `runtime/session.rs` 看进程生命周期。

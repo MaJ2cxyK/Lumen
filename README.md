@@ -4,7 +4,7 @@
 
 Lumen is a local-first multi-agent workbench for Windows. It turns projects, teams, seats, tasks, runs, approvals, budgets, and Git change review into a traceable local pipeline, so CLI agents such as Claude Code and OpenCode can collaborate within explicit authorization and cost boundaries.
 
-Current version: `0.1.3`, SQLite schema `v8`. The project is still early-stage: core capabilities are complete, but cross-platform support and frontend automation are not fully closed yet. Auto-update has been verified end to end on Windows (`0.1.0 → 0.1.1 → 0.1.2`). Read "Known limitations" and "Handover notes" before taking over.
+Current version: `0.1.3`, SQLite schema `v8`. The project is still early-stage: core capabilities are complete, but cross-platform support and frontend automation are not fully closed yet. Auto-update has been verified end to end on Windows (`0.1.0 → 0.1.1 → 0.1.2`). Read "Known limitations" and "Handover notes" before taking over. Status: paused as of 2026-12-03; see [HANDOVER.md](HANDOVER.md) to resume.
 
 Install from [Releases](https://github.com/MaJ2cxyK/Lumen/releases/latest). MIT licensed. Release notes: [CHANGELOG.md](CHANGELOG.md).
 
@@ -246,6 +246,8 @@ The optional `UPDATE_BASE_URL` variable sets the update download prefix.
 - **License**: MIT, see `LICENSE`; third-party dependencies keep their own licenses.
 
 ## Handover notes
+
+Read [HANDOVER.md](HANDOVER.md) for the pause state, the local-only backup checklist, and the release procedure.
 
 1. Get "Quick start" and "Testing and acceptance" green before changing code.
 2. Read command boundaries in `commands/`, the task state machine in `orchestrator/pipeline.rs`, and process lifetimes in `runtime/session.rs`.
